@@ -81,9 +81,9 @@ export type NodeCategory = 'messaging' | 'logic' | 'flow';
 
 /** Category labels + the order they render in the add-step menu. */
 export const NODE_CATEGORIES: { id: NodeCategory; label: string }[] = [
-  { id: 'messaging', label: 'Messaging' },
-  { id: 'logic', label: 'Logic & data' },
-  { id: 'flow', label: 'Flow control' },
+  { id: 'messaging', label: 'Mensajería' },
+  { id: 'logic', label: 'Lógica y datos' },
+  { id: 'flow', label: 'Control de flujo' },
 ];
 
 export const NODE_META: Record<
@@ -97,73 +97,73 @@ export const NODE_META: Record<
   }
 > = {
   start: {
-    label: 'Start',
+    label: 'Inicio',
     icon: PlayCircle,
     color: 'text-emerald-400',
-    blurb: 'Entry point of the flow',
+    blurb: 'Punto de entrada del flujo',
     category: 'flow',
   },
   send_message: {
-    label: 'Send message',
+    label: 'Enviar mensaje',
     icon: MessageCircle,
     color: 'text-sky-400',
-    blurb: 'Sends a WhatsApp text message',
+    blurb: 'Envía un mensaje de texto de WhatsApp',
     category: 'messaging',
   },
   send_buttons: {
-    label: 'Send buttons',
+    label: 'Enviar botones',
     icon: ListChecks,
     color: 'text-primary',
-    blurb: 'Sends quick-reply buttons',
+    blurb: 'Envía botones de respuesta rápida',
     category: 'messaging',
   },
   send_list: {
-    label: 'Send list',
+    label: 'Enviar lista',
     icon: ListPlus,
     color: 'text-indigo-400',
-    blurb: 'Sends a tappable list of options',
+    blurb: 'Envía una lista de opciones táctiles',
     category: 'messaging',
   },
   send_media: {
-    label: 'Send media',
+    label: 'Enviar media',
     icon: Paperclip,
     color: 'text-cyan-400',
-    blurb: 'Sends an image, video, or document',
+    blurb: 'Envía una imagen, video o documento',
     category: 'messaging',
   },
   collect_input: {
-    label: 'Collect input',
+    label: 'Recopilar respuesta',
     icon: Inbox,
     color: 'text-teal-400',
-    blurb: 'Asks a question, saves the reply',
+    blurb: 'Hace una pregunta y guarda la respuesta',
     category: 'logic',
   },
   condition: {
-    label: 'If / else',
+    label: 'Si / sino',
     icon: GitFork,
     color: 'text-fuchsia-400',
-    blurb: 'Branches on a rule',
+    blurb: 'Ramifica según una regla',
     category: 'logic',
   },
   set_tag: {
-    label: 'Tag contact',
+    label: 'Etiquetar contacto',
     icon: Tag,
     color: 'text-pink-400',
-    blurb: 'Adds or removes a contact tag',
+    blurb: 'Agrega o quita una etiqueta al contacto',
     category: 'logic',
   },
   handoff: {
-    label: 'Handoff to agent',
+    label: 'Traspaso a agente',
     icon: UserPlus,
     color: 'text-amber-400',
-    blurb: 'Hands the conversation to a human',
+    blurb: 'Pasa la conversación a una persona',
     category: 'flow',
   },
   end: {
-    label: 'End',
+    label: 'Fin',
     icon: Flag,
     color: 'text-muted-foreground',
-    blurb: 'Ends the flow',
+    blurb: 'Termina el flujo',
     category: 'flow',
   },
 };
