@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,6 +63,7 @@ export function NodeConfigForm({
   showAdvanced,
   onUpdateConfig,
 }: NodeConfigFormProps) {
+  const t = useTranslations("Flows.builder.form");
   const cfg = node.config;
   switch (node.node_type) {
     case "start":
@@ -71,7 +73,7 @@ export function NodeConfigForm({
           allNodes={allNodes}
           currentKey={node.node_key}
           onChange={(v) => onUpdateConfig({ next_node_key: v })}
-          label="Avanza a"
+          label={t("advancesTo")}
         />
       );
 
@@ -79,7 +81,7 @@ export function NodeConfigForm({
       return (
         <>
           <TextRow
-            label="Texto enviado al cliente"
+            label={t("textToCustomer")}
             value={(cfg as { text?: string }).text ?? ""}
             onChange={(v) => onUpdateConfig({ text: v })}
           />
@@ -88,7 +90,7 @@ export function NodeConfigForm({
             allNodes={allNodes}
             currentKey={node.node_key}
             onChange={(v) => onUpdateConfig({ next_node_key: v })}
-            label="Avanza a"
+            label={t("advancesTo")}
           />
         </>
       );
@@ -101,6 +103,7 @@ export function NodeConfigForm({
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
           showAdvanced={showAdvanced}
+          t={t}
         />
       );
 
@@ -112,6 +115,7 @@ export function NodeConfigForm({
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
           showAdvanced={showAdvanced}
+          t={t}
         />
       );
 
@@ -122,6 +126,7 @@ export function NodeConfigForm({
           allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
+          t={t}
         />
       );
 
@@ -129,14 +134,14 @@ export function NodeConfigForm({
       return (
         <>
           <TextRow
-            label="Pregunta enviada al cliente"
+            label={t("promptToCustomer")}
             value={(cfg as { prompt_text?: string }).prompt_text ?? ""}
             onChange={(v) => onUpdateConfig({ prompt_text: v })}
             rows={2}
           />
           <div>
             <label className="mb-1 block text-xs text-muted-foreground">
-              Clave de variable (guardada en flow_runs.vars; alfanumérico + guion bajo)
+              {t("varKeyLabel")}
             </label>
             <Input
               value={(cfg as { var_key?: string }).var_key ?? ""}
@@ -145,11 +150,11 @@ export function NodeConfigForm({
                   var_key: e.target.value.replace(/[^a-zA-Z0-9_]/g, ""),
                 })
               }
-              placeholder="ej. nombre, email, empresa"
+              placeholder={t("varKeyPlaceholder")}
               className="bg-muted font-mono text-xs"
             />
             <p className="mt-1 text-[10px] text-muted-foreground">
-              Interpolá en preguntas posteriores y notas de traspaso con{" "}
+              {t("varKeyHelp")}{" "}
               <code className="rounded bg-muted px-1">
                 {"{{vars."}
                 {(cfg as { var_key?: string }).var_key || "name"}
@@ -163,7 +168,7 @@ export function NodeConfigForm({
             allNodes={allNodes}
             currentKey={node.node_key}
             onChange={(v) => onUpdateConfig({ next_node_key: v })}
-            label="Al capturar, avanzar a"
+            label={t("advanceAfterCapture")}
           />
         </>
       );
@@ -175,6 +180,7 @@ export function NodeConfigForm({
           allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
+          t={t}
         />
       );
 
@@ -185,13 +191,14 @@ export function NodeConfigForm({
           allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
+          t={t}
         />
       );
 
     case "handoff":
       return (
         <TextRow
-          label="Nota interna (para el agente que toma la conversación)"
+          label={t("internalNote")}
           value={(cfg as { note?: string }).note ?? ""}
           onChange={(v) => onUpdateConfig({ note: v })}
           rows={2}
@@ -201,8 +208,7 @@ export function NodeConfigForm({
     case "end":
       return (
         <p className="text-xs text-muted-foreground">
-          Nodo terminal. Cuando el motor llega a este nodo, la ejecución se marca como
-          completa. Sin configuración adicional.
+          {t("endNodeHelp")}
         </p>
       );
   }
@@ -224,12 +230,14 @@ function SendButtonsForm({
   currentKey,
   onUpdateConfig,
   showAdvanced,
+  t,
 }: {
   cfg: SendButtonsCfg;
   allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   showAdvanced: boolean;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const buttons = cfg.buttons ?? [];
   const updateButton = (
@@ -246,7 +254,7 @@ function SendButtonsForm({
         ...buttons,
         {
           reply_id: `btn_${buttons.length + 1}`,
-          title: "Opción",
+          title: "Option",
           next_node_key: "",
         },
       ],
@@ -257,20 +265,20 @@ function SendButtonsForm({
   return (
     <>
       <TextRow
-        label="Texto del mensaje"
+        label={t("bodyText")}
         value={cfg.text ?? ""}
         onChange={(v) => onUpdateConfig({ text: v })}
         rows={3}
       />
       <TextRow
-        label="Pie de página (opcional, 60 caracteres)"
+        label={t("footerText")}
         value={cfg.footer_text ?? ""}
         onChange={(v) => onUpdateConfig({ footer_text: v })}
       />
       <div>
         <div className="mb-2 flex items-center justify-between">
           <label className="text-xs text-muted-foreground">
-            Botones (1–3) — cada uno dirige a un nodo siguiente diferente
+            {t("buttonsHelp")}
           </label>
         </div>
         <div className="flex flex-col gap-3">
@@ -299,7 +307,7 @@ function SendButtonsForm({
               <Input
                 value={b.title}
                 onChange={(e) => updateButton(i, { title: e.target.value })}
-                placeholder="Título visible (≤20 caracteres)"
+                placeholder={t("optionTitlePlaceholder")}
                 className="bg-muted"
                 maxLength={20}
               />
@@ -308,7 +316,7 @@ function SendButtonsForm({
                 nodes={allNodes}
                 excludeKey={currentKey}
                 onChange={(v) => updateButton(i, { next_node_key: v ?? "" })}
-                placeholder="Nodo siguiente…"
+                placeholder={t("nextNodePlaceholder")}
               />
               <Button
                 variant="ghost"
@@ -329,7 +337,7 @@ function SendButtonsForm({
             className="mt-2"
           >
             <Plus className="h-3.5 w-3.5" />
-            Agregar botón
+            {t("addButton")}
           </Button>
         )}
       </div>
@@ -362,12 +370,14 @@ function SendListForm({
   currentKey,
   onUpdateConfig,
   showAdvanced,
+  t,
 }: {
   cfg: SendListCfg;
   allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   showAdvanced: boolean;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const sections = cfg.sections ?? [];
   const totalRows = sections.reduce((sum, s) => sum + s.rows.length, 0);
@@ -391,7 +401,7 @@ function SendListForm({
           rows: [
             {
               reply_id: `row_${totalRows + 1}`,
-              title: `Opción ${totalRows + 1}`,
+              title: `Option ${totalRows + 1}`,
               next_node_key: "",
             },
           ],
@@ -428,7 +438,7 @@ function SendListForm({
                 ...s.rows,
                 {
                   reply_id: `row_${totalRows + 1}`,
-                  title: `Opción ${totalRows + 1}`,
+                  title: `Option ${totalRows + 1}`,
                   next_node_key: "",
                 },
               ],
@@ -446,19 +456,19 @@ function SendListForm({
   return (
     <>
       <TextRow
-        label="Texto del mensaje"
+        label="Body text"
         value={cfg.text ?? ""}
         onChange={(v) => onUpdateConfig({ text: v })}
         rows={3}
       />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <TextRow
-          label="Etiqueta del botón para abrir la lista (≤20 caracteres)"
+          label={t("buttonLabel")}
           value={cfg.button_label ?? ""}
           onChange={(v) => onUpdateConfig({ button_label: v })}
         />
         <TextRow
-          label="Pie de página (opcional, 60 caracteres)"
+          label={t("footerText")}
           value={cfg.footer_text ?? ""}
           onChange={(v) => onUpdateConfig({ footer_text: v })}
         />
@@ -466,7 +476,7 @@ function SendListForm({
 
       <div className="mt-2">
         <label className="mb-2 block text-xs text-muted-foreground">
-          Filas (1–10 en total entre todas las secciones)
+          {t("rowsHelp")}
         </label>
         {sections.map((section, sIdx) => (
           <div
@@ -479,7 +489,7 @@ function SendListForm({
                 onChange={(e) =>
                   updateSection(sIdx, { title: e.target.value })
                 }
-                placeholder={`Título de sección ${sIdx + 1} (opcional)`}
+                placeholder={t("sectionTitlePlaceholder", { count: sIdx + 1 })}
                 className="bg-muted text-xs"
               />
               {sections.length > 1 && (
@@ -488,7 +498,7 @@ function SendListForm({
                   size="sm"
                   onClick={() => removeSection(sIdx)}
                   className="shrink-0 text-red-400 hover:bg-red-500/10 hover:text-red-300"
-                  aria-label="Eliminar sección"
+                  aria-label="Remove section"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -524,7 +534,7 @@ function SendListForm({
                   onChange={(e) =>
                     updateRow(sIdx, rIdx, { title: e.target.value })
                   }
-                  placeholder="Título de fila (≤24)"
+                  placeholder={t("rowTitlePlaceholder")}
                   className="bg-muted"
                   maxLength={24}
                 />
@@ -535,7 +545,7 @@ function SendListForm({
                   onChange={(v) =>
                     updateRow(sIdx, rIdx, { next_node_key: v ?? "" })
                   }
-                  placeholder="Nodo siguiente…"
+                  placeholder={t("nextNodePlaceholder")}
                 />
                 <Button
                   variant="ghost"
@@ -555,7 +565,7 @@ function SendListForm({
                 className="mt-1"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Agregar fila
+                {t("addRow")}
               </Button>
             )}
           </div>
@@ -566,7 +576,7 @@ function SendListForm({
         {sections.length < 10 && (
           <Button variant="outline" size="sm" onClick={addSection}>
             <Plus className="h-3.5 w-3.5" />
-            Agregar sección
+            {t("addSection")}
           </Button>
         )}
       </div>
@@ -598,11 +608,13 @@ function ConditionForm({
   allNodes,
   currentKey,
   onUpdateConfig,
+  t,
 }: {
   cfg: ConditionCfg;
   allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const tags = useUserTags();
 
@@ -614,7 +626,7 @@ function ConditionForm({
     <>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">Si</label>
+          <label className="mb-1 block text-xs text-muted-foreground">{t("ifLabel")}</label>
           <Select
             value={subject}
             onValueChange={(v) =>
@@ -625,19 +637,19 @@ function ConditionForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="var">Variable capturada</SelectItem>
-              <SelectItem value="tag">El contacto tiene etiqueta</SelectItem>
-              <SelectItem value="contact_field">Campo del contacto</SelectItem>
+              <SelectItem value="var">{t("capturedVariable")}</SelectItem>
+              <SelectItem value="tag">{t("contactHasTag")}</SelectItem>
+              <SelectItem value="contact_field">{t("contactField")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="md:col-span-2">
           <label className="mb-1 block text-xs text-muted-foreground">
             {subject === "var"
-              ? "nombre de variable"
+              ? t("varName")
               : subject === "tag"
-                ? "Etiqueta"
-                : "Campo"}
+                ? t("tagLabel")
+                : t("fieldLabel")}
           </label>
           {subject === "tag" && tags.length > 0 ? (
             <Select
@@ -645,7 +657,7 @@ function ConditionForm({
               onValueChange={(v) => onUpdateConfig({ subject_key: v })}
             >
               <SelectTrigger className="bg-muted">
-                <SelectValue placeholder="Elegí una etiqueta…" />
+                <SelectValue placeholder="Pick a tag…" />
               </SelectTrigger>
               <SelectContent>
                 {tags.map((t) => (
@@ -661,7 +673,7 @@ function ConditionForm({
               onValueChange={(v) => onUpdateConfig({ subject_key: v })}
             >
               <SelectTrigger className="bg-muted">
-                <SelectValue placeholder="Elegí un campo…" />
+                <SelectValue placeholder={t("pickField")} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="name">name</SelectItem>
@@ -676,7 +688,7 @@ function ConditionForm({
               onChange={(e) =>
                 onUpdateConfig({ subject_key: e.target.value })
               }
-              placeholder={subject === "var" ? "ej. email" : "UUID de etiqueta"}
+              placeholder={subject === "var" ? t("varKeyPlaceholder") : t("tagUuidPlaceholder")}
               className="bg-muted font-mono text-xs"
             />
           )}
@@ -690,7 +702,7 @@ function ConditionForm({
         )}
       >
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">Operador</label>
+          <label className="mb-1 block text-xs text-muted-foreground">{t("operatorLabel")}</label>
           <Select
             value={operator}
             onValueChange={(v) =>
@@ -701,16 +713,16 @@ function ConditionForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="present">está presente</SelectItem>
-              <SelectItem value="absent">está ausente</SelectItem>
-              <SelectItem value="equals">es igual a</SelectItem>
-              <SelectItem value="contains">contiene</SelectItem>
+              <SelectItem value="present">{t("isPresent")}</SelectItem>
+              <SelectItem value="absent">{t("isAbsent")}</SelectItem>
+              <SelectItem value="equals">{t("equals")}</SelectItem>
+              <SelectItem value="contains">{t("contains")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         {showValue && (
           <div>
-            <label className="mb-1 block text-xs text-muted-foreground">Valor</label>
+            <label className="mb-1 block text-xs text-muted-foreground">{t("valueLabel")}</label>
             <Input
               value={cfg.value ?? ""}
               onChange={(e) => onUpdateConfig({ value: e.target.value })}
@@ -726,14 +738,14 @@ function ConditionForm({
           allNodes={allNodes}
           currentKey={currentKey}
           onChange={(v) => onUpdateConfig({ true_next: v })}
-          label="Si verdadero → avanzar a"
+          label={t("ifTrueAdvance")}
         />
         <NextNodeRow
           value={cfg.false_next ?? ""}
           allNodes={allNodes}
           currentKey={currentKey}
           onChange={(v) => onUpdateConfig({ false_next: v })}
-          label="Si falso → avanzar a"
+          label={t("ifFalseAdvance")}
         />
       </div>
     </>
@@ -755,11 +767,13 @@ function SetTagForm({
   allNodes,
   currentKey,
   onUpdateConfig,
+  t,
 }: {
   cfg: SetTagCfg;
   allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const tags = useUserTags();
 
@@ -767,7 +781,7 @@ function SetTagForm({
     <>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">Acción</label>
+          <label className="mb-1 block text-xs text-muted-foreground">{t("actionLabel")}</label>
           <Select
             value={cfg.mode ?? "add"}
             onValueChange={(v) =>
@@ -778,20 +792,20 @@ function SetTagForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="add">Agregar etiqueta</SelectItem>
-              <SelectItem value="remove">Quitar etiqueta</SelectItem>
+              <SelectItem value="add">{t("addTag")}</SelectItem>
+              <SelectItem value="remove">{t("removeTag")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">Etiqueta</label>
+          <label className="mb-1 block text-xs text-muted-foreground">{t("tagLabel")}</label>
           {tags.length > 0 ? (
             <Select
               value={cfg.tag_id ?? ""}
               onValueChange={(v) => onUpdateConfig({ tag_id: v })}
             >
               <SelectTrigger className="bg-muted">
-                <SelectValue placeholder="Elegí una etiqueta…" />
+                <SelectValue placeholder="Pick a tag…" />
               </SelectTrigger>
               <SelectContent>
                 {tags.map((t) => (
@@ -805,7 +819,7 @@ function SetTagForm({
             <Input
               value={cfg.tag_id ?? ""}
               onChange={(e) => onUpdateConfig({ tag_id: e.target.value })}
-              placeholder="UUID de etiqueta"
+              placeholder={t("tagUuidPlaceholder")}
               className="bg-muted font-mono text-xs"
             />
           )}
@@ -816,7 +830,7 @@ function SetTagForm({
         allNodes={allNodes}
         currentKey={currentKey}
         onChange={(v) => onUpdateConfig({ next_node_key: v })}
-        label="Luego avanzar a"
+        label={t("thenAdvanceTo")}
       />
     </>
   );
@@ -878,11 +892,13 @@ function SendMediaForm({
   allNodes,
   currentKey,
   onUpdateConfig,
+  t,
 }: {
   cfg: SendMediaCfg;
   allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -897,7 +913,7 @@ function SendMediaForm({
     async (file: File) => {
       if (file.size > MEDIA_MAX_BYTES) {
         toast.error(
-          `El archivo pesa ${(file.size / 1024 / 1024).toFixed(1)} MB — el límite es 16 MB.`,
+          `File is ${(file.size / 1024 / 1024).toFixed(1)} MB — limit is 16 MB.`,
         );
         return;
       }
@@ -912,9 +928,9 @@ function SendMediaForm({
           media_url: publicUrl,
           filename: file.name,
         });
-        toast.success("Archivo subido.");
+        toast.success("File uploaded.");
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Error al subir.";
+        const msg = err instanceof Error ? err.message : "Upload failed.";
         toast.error(msg);
       } finally {
         setUploading(false);
@@ -930,7 +946,7 @@ function SendMediaForm({
   return (
     <>
       <div>
-        <label className="mb-1 block text-xs text-muted-foreground">Tipo de media</label>
+        <label className="mb-1 block text-xs text-muted-foreground">{t("mediaTypeLabel")}</label>
         <Select
           value={mediaType}
           onValueChange={(v) => {
@@ -948,17 +964,17 @@ function SendMediaForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="image">Imagen (PNG, JPEG, WebP)</SelectItem>
-            <SelectItem value="video">Video (MP4, 3GP)</SelectItem>
+            <SelectItem value="image">{t("imageLabel")}</SelectItem>
+            <SelectItem value="video">{t("videoLabel")}</SelectItem>
             <SelectItem value="document">
-              Documento (PDF, Word, Excel, PowerPoint, TXT)
+              {t("documentLabel")}
             </SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div>
-        <label className="mb-1 block text-xs text-muted-foreground">Archivo</label>
+        <label className="mb-1 block text-xs text-muted-foreground">{t("fileLabel")}</label>
         {cfg.media_url ? (
           <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs">
             <Paperclip className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
@@ -975,7 +991,7 @@ function SendMediaForm({
               type="button"
               onClick={handleClear}
               className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Quitar archivo"
+              aria-label={t("removeFile")}
               disabled={uploading}
             >
               <X className="h-3.5 w-3.5" />
@@ -991,12 +1007,12 @@ function SendMediaForm({
             {uploading ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Subiendo…
+                {t("uploading")}
               </>
             ) : (
               <>
                 <Upload className="h-3.5 w-3.5" />
-                Hacé clic para subir (máx 16 MB)
+                {t("clickToUpload")}
               </>
             )}
           </button>
@@ -1016,7 +1032,7 @@ function SendMediaForm({
       </div>
 
       <TextRow
-        label="Pie de foto (opcional)"
+        label={t("captionLabel")}
         value={cfg.caption ?? ""}
         onChange={(v) => onUpdateConfig({ caption: v })}
         rows={2}
@@ -1025,12 +1041,12 @@ function SendMediaForm({
       {isDocument && (
         <div>
           <label className="mb-1 block text-xs text-muted-foreground">
-            Nombre de archivo para el cliente (solo documentos)
+            {t("filenameLabel")}
           </label>
           <Input
             value={cfg.filename ?? ""}
             onChange={(e) => onUpdateConfig({ filename: e.target.value })}
-            placeholder="invoice.pdf"
+            placeholder={t("filenamePlaceholder")}
             className="bg-muted text-xs"
           />
         </div>
@@ -1041,7 +1057,7 @@ function SendMediaForm({
         allNodes={allNodes}
         currentKey={currentKey}
         onChange={(v) => onUpdateConfig({ next_node_key: v })}
-        label="Al enviar, avanzar a"
+        label={t("advanceAfterSending")}
       />
     </>
   );

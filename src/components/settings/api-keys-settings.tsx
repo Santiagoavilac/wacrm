@@ -40,6 +40,7 @@ import {
   SCOPE_DESCRIPTIONS,
   type ApiScope,
 } from '@/lib/api-keys/scopes';
+import { useTranslations } from 'next-intl';
 import { SettingsPanelHead } from './settings-panel-head';
 
 interface ApiKey {
@@ -70,6 +71,7 @@ function keyStatus(k: ApiKey): 'active' | 'revoked' | 'expired' {
 
 export function ApiKeysSettings() {
   const { canEditSettings } = useAuth();
+  const t = useTranslations('Settings.apiKeys');
 
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,14 +83,14 @@ export function ApiKeysSettings() {
       const res = await fetch('/api/account/api-keys', { cache: 'no-store' });
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
-        toast.error(payload.error || 'Error al cargar las claves API');
+        toast.error(payload.error || t('loadFailed'));
         return;
       }
       const data = (await res.json()) as { keys: ApiKey[] };
       setKeys(data.keys);
     } catch (err) {
       console.error('[ApiKeysSettings] load error:', err);
-      toast.error('No se pudo conectar con el servidor');
+      toast.error(t('networkError'));
     } finally {
       setLoading(false);
     }
@@ -106,10 +108,10 @@ export function ApiKeysSettings() {
       });
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
-        toast.error(payload.error || 'Error al revocar la clave');
+        toast.error(payload.error || t('revokeFailed'));
         return;
       }
-      toast.success(`"${key.name}" revocada`);
+      toast.success(t('revokeSuccess', { name: key.name }));
       // Reflect the revoke locally without a refetch.
       setKeys((prev) =>
         prev.map((k) =>
@@ -118,7 +120,7 @@ export function ApiKeysSettings() {
       );
     } catch (err) {
       console.error('[ApiKeysSettings] revoke error:', err);
-      toast.error('No se pudo conectar con el servidor');
+      toast.error(t('networkError'));
     } finally {
       setRevoking(null);
     }
@@ -135,20 +137,18 @@ export function ApiKeysSettings() {
   return (
     <section className="animate-in fade-in-50 space-y-6 duration-200">
       <SettingsPanelHead
-        title="Claves API"
+        title={t('title')}
         description={
-          <>
-            Las claves autentican la REST API pública (
-            <code className="text-xs">/api/v1</code>) para que puedas crear tus
-            propias automatizaciones. Enviálas como{' '}
-            <code className="text-xs">Authorization: Bearer &lt;key&gt;</code>.
-          </>
+          t.rich('description', {
+            apiCode: (chunks: React.ReactNode) => <code className="text-xs">{chunks}</code>,
+            headerCode: (chunks: React.ReactNode) => <code className="text-xs">{chunks}</code>
+          })
         }
         action={
           <RequireRole min="admin">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="size-4" />
-              Nueva clave API
+              {t('newApiKey')}
             </Button>
           </RequireRole>
         }
@@ -159,15 +159,19 @@ export function ApiKeysSettings() {
           <CardContent className="flex flex-col items-center justify-center py-10 text-center">
             <KeyRound className="text-muted-foreground size-6" />
             <p className="text-muted-foreground mt-2 text-sm">
-              Sin claves API aún.
+              {t('noApiKeys')}
             </p>
             {canEditSettings ? (
               <p className="text-muted-foreground mt-1 text-xs">
-                Hacé clic en <span className="text-foreground">Nueva clave API</span> para crear una.
+                {t.rich('createOneHint', {
+                  bold: (chunks: React.ReactNode) => (
+                    <span className="text-foreground">{chunks}</span>
+                  ),
+                })}
               </p>
             ) : (
               <p className="text-muted-foreground mt-1 text-xs">
-                Pedile a un administrador que cree una.
+                {t('askAdminHint')}
               </p>
             )}
           </CardContent>
@@ -197,12 +201,12 @@ export function ApiKeysSettings() {
                         </span>
                         {status === 'revoked' && (
                           <Badge className="border-border bg-muted text-muted-foreground text-[10px] tracking-wide uppercase">
-                            Revocada
+                            {t('revoked')}
                           </Badge>
                         )}
                         {status === 'expired' && (
                           <Badge className="border-border bg-muted text-muted-foreground text-[10px] tracking-wide uppercase">
-                            Vencida
+                            {t('expired')}
                           </Badge>
                         )}
                       </div>
@@ -212,7 +216,7 @@ export function ApiKeysSettings() {
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {k.scopes.length === 0 ? (
                           <span className="text-muted-foreground text-xs">
-                            Sin permisos
+                            {t('noScopes')}
                           </span>
                         ) : (
                           k.scopes.map((s) => (
@@ -226,13 +230,13 @@ export function ApiKeysSettings() {
                         )}
                       </div>
                       <p className="text-muted-foreground mt-1.5 text-xs">
-                        Creada el {fmtDate(k.created_at)}
+                        {t('created', { date: fmtDate(k.created_at) })}
                         {' · '}
                         {k.last_used_at
-                          ? `último uso el ${fmtDate(k.last_used_at)}`
-                          : 'nunca usada'}
+                          ? t('lastUsed', { date: fmtDate(k.last_used_at) })
+                          : t('neverUsed')}
                         {k.expires_at && status !== 'expired'
-                          ? ` · vence el ${fmtDate(k.expires_at)}`
+                          ? ` · ${t('expires', { date: fmtDate(k.expires_at) })}`
                           : ''}
                       </p>
                     </div>
@@ -251,7 +255,7 @@ export function ApiKeysSettings() {
                           ) : (
                             <Trash2 className="size-4" />
                           )}
-                          Revocar
+                          {t('revoke')}
                         </Button>
                       </RequireRole>
                     )}
@@ -285,6 +289,7 @@ function CreateKeyDialog({
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
 }) {
+  const t = useTranslations('Settings.apiKeys');
   const [name, setName] = useState('');
   const [scopes, setScopes] = useState<ApiScope[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -307,7 +312,7 @@ function CreateKeyDialog({
   async function handleCreate() {
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error('Dale un nombre a la clave');
+      toast.error(t('nameRequired'));
       return;
     }
     setSubmitting(true);
@@ -319,14 +324,14 @@ function CreateKeyDialog({
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(payload.error || 'Error al crear la clave');
+        toast.error(payload.error || t('createError'));
         return;
       }
       setCreatedKey(payload.plaintext as string);
       onCreated();
     } catch (err) {
       console.error('[CreateKeyDialog] create error:', err);
-      toast.error('No se pudo conectar con el servidor');
+      toast.error(t('networkError'));
     } finally {
       setSubmitting(false);
     }
@@ -336,9 +341,9 @@ function CreateKeyDialog({
     if (!createdKey) return;
     try {
       await navigator.clipboard.writeText(createdKey);
-      toast.success('Clave API copiada');
+      toast.success(t('copySuccess'));
     } catch {
-      toast.error('Error al copiar — seleccioná y copiá manualmente');
+      toast.error(t('copyFailed'));
     }
   }
 
@@ -355,15 +360,15 @@ function CreateKeyDialog({
           <>
             <DialogHeader>
               <DialogTitle className="text-popover-foreground">
-                Copiá tu clave API
+                {t('copyTitle')}
               </DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                Esta es la única vez que se muestra la clave completa. Guardála en un lugar seguro — si la perdés, revocála y creá una nueva.
+                {t('copyDesc')}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-1.5">
-              <Label className="text-muted-foreground">Clave API</Label>
+              <Label className="text-muted-foreground">{t('apiKeyLabel')}</Label>
               <div className="flex gap-2">
                 <Input
                   readOnly
@@ -373,7 +378,7 @@ function CreateKeyDialog({
                 />
                 <Button type="button" variant="outline" onClick={copyKey}>
                   <Copy className="size-4" />
-                  Copiar
+                  {t('copy')}
                 </Button>
               </div>
             </div>
@@ -385,7 +390,7 @@ function CreateKeyDialog({
                   onOpenChange(false);
                 }}
               >
-                Listo
+                {t('done')}
               </Button>
             </DialogFooter>
           </>
@@ -393,29 +398,29 @@ function CreateKeyDialog({
           <>
             <DialogHeader>
               <DialogTitle className="text-popover-foreground">
-                Nueva clave API
+                {t('newKeyTitle')}
               </DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                Nombrála según la integración que la usará y asigná solo los permisos que necesita.
+                {t('newKeyDesc')}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="api-key-name" className="text-muted-foreground">
-                  Nombre
+                  {t('nameLabel')}
                 </Label>
                 <Input
                   id="api-key-name"
                   value={name}
                   maxLength={80}
-                  placeholder="ej. Automatización Zapier"
+                  placeholder={t('namePlaceholder')}
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="text-muted-foreground">Permisos</Label>
+                <Label className="text-muted-foreground">{t('scopesLabel')}</Label>
                 <div className="border-border space-y-2 rounded-md border p-3">
                   {API_SCOPES.map((scope) => (
                     <label
@@ -441,8 +446,11 @@ function CreateKeyDialog({
                   ))}
                 </div>
                 <p className="text-muted-foreground text-xs">
-                  Una clave sin permisos puede llamar igualmente a{' '}
-                  <code className="text-[11px]">GET /api/v1/me</code> para verificar que funciona.
+                  {t.rich('scopesHint', {
+                    code: (chunks: React.ReactNode) => (
+                      <code className="text-[11px]">{chunks}</code>
+                    ),
+                  })}
                 </p>
               </div>
             </div>
@@ -456,16 +464,16 @@ function CreateKeyDialog({
                 }}
                 className="border-border text-muted-foreground hover:bg-muted"
               >
-                Cancelar
+                {t('cancel')}
               </Button>
               <Button onClick={handleCreate} disabled={submitting}>
                 {submitting ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Creando…
+                    {t('creating')}
                   </>
                 ) : (
-                  'Crear clave'
+                  t('createKey')
                 )}
               </Button>
             </DialogFooter>

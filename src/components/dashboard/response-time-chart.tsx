@@ -19,17 +19,20 @@ interface ResponseTimeChartProps {
   thresholdMinutes?: number
 }
 
+import { useTranslations } from 'next-intl'
+
 // Single category, single colour — the data is "average minutes
 // per weekday". Tremor expects categories as the second tuple in
 // the row object, so we shape the buckets into
 // `{ day: 'Mon', 'Avg minutes': 4.2 }` rows below.
-const CATEGORY = 'Min. promedio'
+const CATEGORY = 'Avg minutes'
 
 export function ResponseTimeChart({
   data,
   loading,
   thresholdMinutes = 5,
 }: ResponseTimeChartProps) {
+  const t = useTranslations('Dashboard.responseTimeChart')
   const hasData = data?.buckets.some((b) => b.avgMinutes != null) ?? false
 
   // Map buckets → Tremor rows. Null `avgMinutes` (no samples)
@@ -48,28 +51,28 @@ export function ResponseTimeChart({
       <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold text-foreground">
-            Tiempo promedio de primera respuesta
+            {t('title')}
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Minutos para responder el primer mensaje sin respuesta de un cliente, por día de la semana
+            {t('description')}
           </p>
         </div>
         <div className="flex items-center gap-3 text-right text-xs">
           {thresholdMinutes > 0 && (
             <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-medium text-rose-300 tabular-nums">
-              objetivo {thresholdMinutes}m
+              {t('target', { minutes: thresholdMinutes })}
             </span>
           )}
           {data && (data.thisWeekAvg != null || data.lastWeekAvg != null) && (
             <div>
               <div className="text-muted-foreground">
-                Esta semana:{' '}
+                {t('thisWeek')}{' '}
                 <span className="font-medium text-foreground tabular-nums">
                   {fmt(data.thisWeekAvg)}
                 </span>
               </div>
               <div className="text-muted-foreground">
-                Semana pasada:{' '}
+                {t('lastWeek')}{' '}
                 <span className="tabular-nums">{fmt(data.lastWeekAvg)}</span>
               </div>
             </div>
@@ -83,8 +86,8 @@ export function ResponseTimeChart({
         ) : !hasData ? (
           <EmptyState
             icon={Clock}
-            title="Sin respuestas registradas aún"
-            hint="Este gráfico se llena a medida que respondés mensajes de clientes."
+            title={t('noReplies')}
+            hint={t('noRepliesHint')}
           />
         ) : (
           <BarChart

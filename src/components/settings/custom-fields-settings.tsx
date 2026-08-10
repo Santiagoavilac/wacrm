@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { useTranslations } from 'next-intl';
 import { CustomFieldsPanel } from '@/components/contacts/custom-fields-manager';
 import { SettingsChip } from './settings-chip';
 
@@ -19,19 +20,21 @@ import { SettingsChip } from './settings-chip';
  * `custom_fields` RLS.
  */
 export function CustomFieldsSettings() {
+  const t = useTranslations('Settings.tagsAndFields');
+  
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-foreground">
           <SlidersHorizontal className="size-4 text-primary" />
-          Campos personalizados
+          {t('fieldsTitle')}
           <SettingsChip variant="admin" className="font-medium">
             <Shield />
-            Admin
+            {t('adminRole')}
           </SettingsChip>
         </CardTitle>
         <CardDescription className="text-muted-foreground">
-          Campos extra para contactos (ej. código postal, fuente de lead). Aparecen en cada contacto y en la acción de automatización "Actualizar campo del contacto".
+          {t('fieldsDesc')}
         </CardDescription>
       </CardHeader>
       <CardContent>

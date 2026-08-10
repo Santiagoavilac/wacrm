@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,6 +37,7 @@ type ConnectionStatus = 'connected' | 'disconnected' | 'unknown';
 type ResetReason = 'token_corrupted' | 'meta_api_error' | null;
 
 export function WhatsAppConfig() {
+  const t = useTranslations('Settings.whatsapp');
   const supabase = createClient();
   // After multi-user, whatsapp_config is one-row-per-account, not
   // one-row-per-user. We pull `accountId` straight off the auth
@@ -157,7 +159,7 @@ export function WhatsAppConfig() {
       }
     } catch (err) {
       console.error('fetchConfig error:', err);
-      toast.error('Error al cargar la configuración de WhatsApp');
+      toast.error('Failed to load WhatsApp configuration');
     } finally {
       setLoading(false);
     }
@@ -182,11 +184,11 @@ export function WhatsAppConfig() {
 
   async function handleSave() {
     if (!phoneNumberId.trim()) {
-      toast.error('El ID de número de teléfono es obligatorio');
+      toast.error('Phone Number ID is required');
       return;
     }
     if (!config && (!accessToken.trim() || !tokenEdited)) {
-      toast.error('El token de acceso es obligatorio para la configuración inicial');
+      toast.error('Access Token is required for initial setup');
       return;
     }
 
@@ -214,7 +216,7 @@ export function WhatsAppConfig() {
         // server. But our POST handler requires an access_token to verify
         // with Meta. If the user didn't change the token, we need to signal
         // that. Simplest: require token re-entry if they're updating.
-        toast.error('Volvé a ingresar el token de acceso para guardar los cambios');
+        toast.error('Please re-enter the Access Token to save changes');
         setSaving(false);
         return;
       }
@@ -228,27 +230,37 @@ export function WhatsAppConfig() {
       const data = await res.json();
 
       if (!res.ok) {
-        toast.error(data.error || 'Error al guardar la configuración');
+        toast.error(data.error || 'Failed to save configuration');
         setSaving(false);
         return;
       }
 
+      // The route now returns a structured outcome:
+      //   * registered=true   → number is live, events will flow
+      //   * registered=false  → credentials saved but /register
+      //                         failed; UI shows the specific error
+      //                         and a retry path. registration_error
+      //                         is human-readable from Meta.
       if (data.registered === false && data.registration_error) {
         toast.error(
-          `Guardado, pero Meta no pudo registrar el número: ${data.registration_error}`,
+          `Saved, but Meta couldn't register the number: ${data.registration_error}`,
           { duration: 12000 },
         );
       } else if (data.registration_skipped) {
+        // Credentials saved + verified, but /register was skipped
+        // because no PIN was supplied (e.g. a Meta test number).
+        // Don't claim the number is "Live" — point at the
+        // Registration status banner instead.
         toast.success(
-          'Credenciales guardadas y verificadas. El registro de mensajes entrantes fue omitido (sin PIN) — ver estado de registro abajo.',
+          'Credentials saved and verified. Inbound registration was skipped (no PIN) — see Registration status below.',
           { duration: 10000 },
         );
         setPin('');
       } else {
         toast.success(
           data.phone_info?.verified_name
-            ? `Activo — ${data.phone_info.verified_name} puede recibir eventos.`
-            : 'WhatsApp conectado. Los eventos comenzarán a fluir en un minuto.',
+            ? `Live — ${data.phone_info.verified_name} can now receive events.`
+            : 'WhatsApp connected. Events will start flowing within a minute.',
         );
         // Clear the PIN so subsequent saves don't accidentally
         // re-register (which would void the active subscription if
@@ -259,7 +271,7 @@ export function WhatsAppConfig() {
       if (accountId) await fetchConfig(accountId);
     } catch (err) {
       console.error('Save error:', err);
-      toast.error('Error al guardar la configuración');
+      toast.error('Failed to save configuration');
     } finally {
       setSaving(false);
     }
@@ -277,19 +289,19 @@ export function WhatsAppConfig() {
         setStatusMessage('');
         toast.success(
           payload.phone_info?.verified_name
-            ? `Conectado a ${payload.phone_info.verified_name}`
-            : 'Conexión a la API exitosa'
+            ? `Connected to ${payload.phone_info.verified_name}`
+            : 'API connection successful'
         );
       } else {
         setConnectionStatus('disconnected');
         setResetReason(payload.needs_reset ? 'token_corrupted' : payload.reason === 'meta_api_error' ? 'meta_api_error' : null);
         setStatusMessage(payload.message || '');
-        toast.error(payload.message || 'Error en la conexión a la API');
+        toast.error(payload.message || 'API connection failed');
       }
     } catch (err) {
       console.error('Test connection error:', err);
       setConnectionStatus('disconnected');
-      toast.error('Prueba de conexión fallida. Revisá la red e intentá de nuevo.');
+      toast.error('Connection test failed. Check network and try again.');
     } finally {
       setTesting(false);
     }
@@ -305,24 +317,24 @@ export function WhatsAppConfig() {
       const data = (await res.json()) as RegistrationProbe;
       setRegistrationProbe(data);
       if (data.live) {
-        toast.success('Número completamente conectado — Meta está entregando eventos.');
+        toast.success('Number is fully wired — Meta is delivering events.');
       } else {
         toast.error(
-          'El número no está completamente registrado. Revisá los controles abajo para ver qué paso falló.',
+          'Number is not fully registered. See the checks below for which step failed.',
           { duration: 8000 },
         );
       }
       if (accountId) await fetchConfig(accountId);
     } catch (err) {
       console.error('verify-registration failed:', err);
-      toast.error('No se pudo alcanzar el endpoint de verificación.');
+      toast.error('Could not reach the verification endpoint.');
     } finally {
       setVerifyingRegistration(false);
     }
   }
 
   async function handleReset() {
-    if (!confirm('Esto eliminará la configuración actual de WhatsApp para que puedas volver a ingresarla. ¿Continuar?')) {
+    if (!confirm('This will delete the current WhatsApp config so you can re-enter it. Continue?')) {
       return;
     }
 
@@ -332,11 +344,11 @@ export function WhatsAppConfig() {
       const data = await res.json();
 
       if (!res.ok) {
-        toast.error(data.error || 'Error al restablecer la configuración');
+        toast.error(data.error || 'Failed to reset configuration');
         return;
       }
 
-      toast.success('Configuración eliminada. Podés volver a ingresar tus credenciales.');
+      toast.success('Configuration cleared. You can now re-enter your credentials.');
       setConfig(null);
       setPhoneNumberId('');
       setWabaId('');
@@ -348,7 +360,7 @@ export function WhatsAppConfig() {
       setStatusMessage('');
     } catch (err) {
       console.error('Reset error:', err);
-      toast.error('Error al restablecer la configuración');
+      toast.error('Failed to reset configuration');
     } finally {
       setResetting(false);
     }
@@ -356,15 +368,15 @@ export function WhatsAppConfig() {
 
   function handleCopyWebhookUrl() {
     navigator.clipboard.writeText(webhookUrl);
-    toast.success('URL del webhook copiada al portapapeles');
+    toast.success('Webhook URL copied to clipboard');
   }
 
   if (loading) {
     return (
       <section className="animate-in fade-in-50 duration-200">
         <SettingsPanelHead
-          title="Conexión WhatsApp"
-          description="Conectá tu API de WhatsApp Business de Meta. Credenciales, webhook y pasos de configuración están aquí."
+          title={t("title")}
+          description={t("description")}
         />
         <div className="flex items-center justify-center py-12">
           <Loader2 className="size-6 animate-spin text-primary" />
@@ -378,8 +390,8 @@ export function WhatsAppConfig() {
   return (
     <section className="animate-in fade-in-50 duration-200">
       <SettingsPanelHead
-        title="Conexión WhatsApp"
-        description="Conectá tu API de WhatsApp Business de Meta. Credenciales, webhook y pasos de configuración están aquí."
+        title={t("title")}
+        description={t("description")}
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
@@ -391,7 +403,7 @@ export function WhatsAppConfig() {
               <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
               <div className="flex-1">
                 <AlertTitle className="text-amber-200 mb-1">
-                  El token almacenado no se puede descifrar
+                  Stored token can&apos;t be decrypted
                 </AlertTitle>
                 <AlertDescription className="text-amber-100/80 text-sm">
                   {statusMessage}
@@ -405,12 +417,12 @@ export function WhatsAppConfig() {
                   {resetting ? (
                     <>
                       <Loader2 className="size-4 animate-spin" />
-                      Restableciendo...
+                      {t('resetting')}
                     </>
                   ) : (
                     <>
                       <RotateCcw className="size-4" />
-                      Restablecer configuración
+                      {t('resetConfig')}
                     </>
                   )}
                 </Button>
@@ -428,14 +440,14 @@ export function WhatsAppConfig() {
               <XCircle className="size-4 text-red-500" />
             )}
             <AlertTitle className="text-foreground mb-0">
-              {connectionStatus === 'connected' ? 'Credenciales válidas' : 'No conectado'}
+              {connectionStatus === 'connected' ? t('credentialsValid') : t('notConnected')}
             </AlertTitle>
           </div>
           <AlertDescription className="text-muted-foreground">
             {connectionStatus === 'connected'
-              ? 'Tu token de acceso se autentica con Meta. Ver estado de registro abajo para confirmar si los webhooks están activos.'
+              ? t('connectedDesc')
               : statusMessage ||
-                'Configurá tus credenciales de la API de Meta abajo para conectar tu cuenta de WhatsApp Business.'}
+                t('notConnectedDesc')}
           </AlertDescription>
         </Alert>
 
@@ -465,8 +477,8 @@ export function WhatsAppConfig() {
                   }
                 >
                   {isRegistered
-                    ? 'Registrado — Meta entregará eventos a wacrm'
-                    : 'No registrado — Meta no entregará eventos'}
+                    ? t('registered')
+                    : t('notRegistered')}
                 </AlertTitle>
               </div>
               <Button
@@ -481,39 +493,39 @@ export function WhatsAppConfig() {
                 ) : (
                   <Zap className="size-3.5" />
                 )}
-                Verificar con Meta
+                {t('verifyWithMeta')}
               </Button>
             </div>
             <AlertDescription className="text-muted-foreground mt-2 text-xs leading-relaxed">
               {isRegistered ? (
-                <>
-                  Suscrito desde{' '}
-                  {config.registered_at
-                    ? new Date(config.registered_at).toLocaleString('es-BO')
-                    : 'desconocido'}
-                  . Hacé clic en <strong>Verificar con Meta</strong> si dejan de llegar eventos.
-                </>
+                <span
+                  dangerouslySetInnerHTML={{
+                    __html: t('subscribedSince', {
+                      date: config.registered_at
+                        ? new Date(config.registered_at).toLocaleString()
+                        : t('unknownDate'),
+                    }),
+                  }}
+                />
               ) : lastRegistrationError ? (
                 <>
-                  El último intento falló con:{' '}
+                  {t('lastAttemptFailed')}
                   <span className="text-red-300">
                     &quot;{lastRegistrationError}&quot;
                   </span>
-                  . Ingresá (o corregí) el PIN de 2 pasos abajo y hacé clic en Guardar configuración para reintentar.
+                  . {t('retryHint')}
                 </>
               ) : (
-                <>
-                  Este número fue guardado antes de que existiera el seguimiento de registro, o el registro fue omitido. Ingresá el PIN de 2 pasos abajo y hacé clic en Guardar configuración para suscribirlo.
-                </>
+                <>{t('noRegistrationHint')}</>
               )}
             </AlertDescription>
 
             {registrationProbe && (
               <div className="mt-3 rounded border border-border bg-card/60 px-3 py-2 space-y-1.5 text-[11px]">
                 <p className="font-medium text-foreground">
-                  Diagnóstico — última ejecución:{' '}
+                  {t('diagnosticLastRun')}
                   <span className={registrationProbe.live ? 'text-emerald-400' : 'text-amber-400'}>
-                    {registrationProbe.live ? 'activo' : 'no activo'}
+                    {registrationProbe.live ? t('live') : t('notLive')}
                   </span>
                 </p>
                 <ul className="space-y-0.5 text-muted-foreground">
@@ -545,14 +557,14 @@ export function WhatsAppConfig() {
         {/* API Credentials */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-foreground">Credenciales de la API</CardTitle>
+            <CardTitle className="text-foreground">{t('apiCredentialsTitle')}</CardTitle>
             <CardDescription className="text-muted-foreground">
-              Ingresá tus credenciales de la API de Meta WhatsApp Business.
+              {t('apiCredentialsDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Phone Number ID</Label>
+              <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
               <Input
                 placeholder="e.g. 100234567890123"
                 value={phoneNumberId}
@@ -562,7 +574,7 @@ export function WhatsAppConfig() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-muted-foreground">WhatsApp Business Account ID</Label>
+              <Label className="text-muted-foreground">{t('wabaId')}</Label>
               <Input
                 placeholder="e.g. 100234567890456"
                 value={wabaId}
@@ -572,11 +584,11 @@ export function WhatsAppConfig() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Token de acceso permanente</Label>
+              <Label className="text-muted-foreground">{t('accessToken')}</Label>
               <div className="relative">
                 <Input
                   type={showToken ? 'text' : 'password'}
-                  placeholder="Ingresá tu token de acceso"
+                  placeholder={t('accessTokenPlaceholder')}
                   value={accessToken}
                   onChange={(e) => {
                     setAccessToken(e.target.value);
@@ -600,34 +612,34 @@ export function WhatsAppConfig() {
               </div>
               {config && !tokenEdited && (
                 <p className="text-xs text-muted-foreground">
-                  El token está oculto por seguridad. Volvé a ingresarlo para actualizar la configuración.
+                  {t('tokenHidden')}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Token de verificación del webhook</Label>
+              <Label className="text-muted-foreground">{t('webhookVerifyToken')}</Label>
               <Input
-                placeholder="Creá un token de verificación personalizado"
+                placeholder={t('webhookVerifyTokenPlaceholder')}
                 value={verifyToken}
                 onChange={(e) => setVerifyToken(e.target.value)}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
               <p className="text-xs text-muted-foreground">
-                Una cadena personalizada que vos creás. Debe coincidir con el token que configurás en los ajustes de webhook de Meta.
+                {t('webhookVerifyTokenHint')}
               </p>
             </div>
 
             <div className="space-y-2">
               <Label className="text-muted-foreground">
-                PIN de verificación en dos pasos
-                <span className="ml-1 text-muted-foreground">(opcional)</span>
+                {t('twoStepPin')}
+                <span className="ml-1 text-muted-foreground">{t('optional')}</span>
               </Label>
               <Input
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
-                placeholder="PIN de 6 dígitos del Meta WhatsApp Manager"
+                placeholder={t('pinPlaceholder')}
                 value={pin}
                 onChange={(e) =>
                   setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
@@ -635,13 +647,7 @@ export function WhatsAppConfig() {
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
               />
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Solo necesario para conectar mensajes <strong className="text-muted-foreground">entrantes</strong> de un número de <strong className="text-muted-foreground">producción</strong>. Configuralo en{' '}
-                <strong className="text-muted-foreground">
-                  Meta Business Manager → Cuentas de WhatsApp → Números de teléfono → Verificación en dos pasos
-                </strong>
-                , luego pegalo aquí para que wacrm pueda suscribir el número.{' '}
-                Los <strong className="text-muted-foreground">números de prueba de Meta</strong> no tienen PIN y están pre-registrados — dejalo vacío para ellos.
-                Dejarlo vacío también mantiene un registro existente sin cambios.
+                <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
               </p>
             </div>
           </CardContent>
@@ -650,14 +656,14 @@ export function WhatsAppConfig() {
         {/* Webhook URL */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-foreground">Configuración del webhook</CardTitle>
+            <CardTitle className="text-foreground">{t('webhookTitle')}</CardTitle>
             <CardDescription className="text-muted-foreground">
-              Usá esta URL como callback del webhook en el Meta App Dashboard.
+              {t('webhookDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              <Label className="text-muted-foreground">URL de callback del webhook</Label>
+              <Label className="text-muted-foreground">{t('webhookUrl')}</Label>
               <div className="flex gap-2">
                 <Input
                   readOnly
@@ -687,10 +693,10 @@ export function WhatsAppConfig() {
             {saving ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Guardando...
+                {t('saving')}
               </>
             ) : (
-              'Guardar configuración'
+              t('saveConfig')
             )}
           </Button>
           <Button
@@ -702,12 +708,12 @@ export function WhatsAppConfig() {
             {testing ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Probando...
+                {t('testing')}
               </>
             ) : (
               <>
                 <Zap className="size-4" />
-                Probar conexión a la API
+                {t('testConnection')}
               </>
             )}
           </Button>
@@ -721,12 +727,12 @@ export function WhatsAppConfig() {
               {resetting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Restableciendo...
+                  {t('resetting')}
                 </>
               ) : (
                 <>
                   <RotateCcw className="size-4" />
-                  Restablecer configuración
+                  {t('resetConfig')}
                 </>
               )}
             </Button>
@@ -738,9 +744,9 @@ export function WhatsAppConfig() {
       <div>
         <Card>
           <CardHeader>
-            <CardTitle className="text-foreground text-base">Instrucciones de configuración</CardTitle>
+            <CardTitle className="text-foreground text-base">{t('setupInstructions')}</CardTitle>
             <CardDescription className="text-muted-foreground">
-              Seguí estos pasos para conectar tu API de WhatsApp Business.
+              {t('setupInstructionsDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -749,15 +755,15 @@ export function WhatsAppConfig() {
                 <AccordionTrigger className="text-muted-foreground hover:text-foreground hover:no-underline">
                   <span className="flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">1</span>
-                    Crear una app de Meta
+                    {t('step1')}
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
                   <ol className="list-decimal list-inside space-y-1 text-sm">
-                    <li>Ingresá a <span className="text-primary">developers.facebook.com</span></li>
-                    <li>Hacé clic en &quot;Mis apps&quot; y luego en &quot;Crear app&quot;</li>
-                    <li>Seleccioná &quot;Business&quot; como tipo de app</li>
-                    <li>Completá los detalles y creá la app</li>
+                    <li dangerouslySetInnerHTML={{ __html: t('step1_1') }} />
+                    <li>{t('step1_2')}</li>
+                    <li>{t('step1_3')}</li>
+                    <li>{t('step1_4')}</li>
                   </ol>
                 </AccordionContent>
               </AccordionItem>
@@ -766,14 +772,14 @@ export function WhatsAppConfig() {
                 <AccordionTrigger className="text-muted-foreground hover:text-foreground hover:no-underline">
                   <span className="flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">2</span>
-                    Agregar el producto WhatsApp
+                    {t('step2')}
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
                   <ol className="list-decimal list-inside space-y-1 text-sm">
-                    <li>En el panel de tu app, hacé clic en &quot;Agregar producto&quot;</li>
-                    <li>Encontrá &quot;WhatsApp&quot; y hacé clic en &quot;Configurar&quot;</li>
-                    <li>Seguí el asistente para vincular tu empresa</li>
+                    <li>{t('step2_1')}</li>
+                    <li>{t('step2_2')}</li>
+                    <li>{t('step2_3')}</li>
                   </ol>
                 </AccordionContent>
               </AccordionItem>
@@ -782,15 +788,15 @@ export function WhatsAppConfig() {
                 <AccordionTrigger className="text-muted-foreground hover:text-foreground hover:no-underline">
                   <span className="flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">3</span>
-                    Obtener credenciales de la API
+                    {t('step3')}
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
                   <ol className="list-decimal list-inside space-y-1 text-sm">
-                    <li>Andá a WhatsApp &gt; Configuración de API</li>
-                    <li>Copiá tu <strong className="text-foreground">ID de número de teléfono</strong></li>
-                    <li>Copiá tu <strong className="text-foreground">ID de cuenta de WhatsApp Business</strong></li>
-                    <li>Generá un <strong className="text-foreground">token de acceso permanente</strong> desde Configuración de empresa &gt; Usuarios del sistema</li>
+                    <li>{t('step3_1')}</li>
+                    <li dangerouslySetInnerHTML={{ __html: t.raw('step3_2') }} />
+                    <li dangerouslySetInnerHTML={{ __html: t.raw('step3_3') }} />
+                    <li dangerouslySetInnerHTML={{ __html: t.raw('step3_4') }} />
                   </ol>
                 </AccordionContent>
               </AccordionItem>
@@ -799,16 +805,16 @@ export function WhatsAppConfig() {
                 <AccordionTrigger className="text-muted-foreground hover:text-foreground hover:no-underline">
                   <span className="flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">4</span>
-                    Configurar webhooks
+                    {t('step4')}
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">
                   <ol className="list-decimal list-inside space-y-1 text-sm">
-                    <li>Andá a WhatsApp &gt; Configuración</li>
-                    <li>Hacé clic en &quot;Editar&quot; en la sección de webhook</li>
-                    <li>Pegá la <strong className="text-foreground">URL de callback del webhook</strong> de arriba</li>
-                    <li>Ingresá el mismo <strong className="text-foreground">token de verificación</strong> que configuraste aquí</li>
-                    <li>Suscribite al campo de webhook &quot;messages&quot;</li>
+                    <li>{t('step4_1')}</li>
+                    <li>{t('step4_2')}</li>
+                    <li dangerouslySetInnerHTML={{ __html: t.raw('step4_3') }} />
+                    <li dangerouslySetInnerHTML={{ __html: t.raw('step4_4') }} />
+                    <li>{t('step4_5')}</li>
                   </ol>
                 </AccordionContent>
               </AccordionItem>
@@ -822,7 +828,7 @@ export function WhatsAppConfig() {
                 className="inline-flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 transition-colors"
               >
                 <ExternalLink className="size-3.5" />
-                Documentación de la API de Meta WhatsApp
+                {t('metaDocs')}
               </a>
             </div>
           </CardContent>

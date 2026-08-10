@@ -17,6 +17,8 @@ import {
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
 
+import { useTranslations } from "next-intl";
+
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -62,32 +64,32 @@ const STATUS_META: Record<
   { label: string; classes: string; icon: typeof Clock }
 > = {
   active: {
-    label: "Activo",
+    label: "Active",
     classes: "border-emerald-600/40 bg-emerald-500/10 text-emerald-300",
     icon: PlayCircle,
   },
   completed: {
-    label: "Completado",
+    label: "Completed",
     classes: "border-border bg-muted text-muted-foreground",
     icon: CircleCheck,
   },
   handed_off: {
-    label: "Traspasado",
+    label: "Handed off",
     classes: "border-amber-600/40 bg-amber-500/10 text-amber-300",
     icon: UserPlus,
   },
   timed_out: {
-    label: "Tiempo agotado",
+    label: "Timed out",
     classes: "border-border bg-muted/60 text-muted-foreground",
     icon: Clock,
   },
   paused_by_agent: {
-    label: "Pausado por agente",
+    label: "Paused by agent",
     classes: "border-border bg-muted text-muted-foreground",
     icon: PauseCircle,
   },
   failed: {
-    label: "Fallido",
+    label: "Failed",
     classes: "border-red-600/40 bg-red-500/10 text-red-300",
     icon: CircleAlert,
   },
@@ -96,6 +98,8 @@ const STATUS_META: Record<
 export default function FlowRunsPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
+  const t = useTranslations("Flows.logs");
+  const tEdit = useTranslations("Flows.edit");
 
   const [flow, setFlow] = useState<{ id: string; name: string } | null>(null);
   const [runs, setRuns] = useState<RunRow[]>([]);
@@ -128,7 +132,7 @@ export default function FlowRunsPage() {
       } catch (err) {
         if (!cancelled) {
           console.error(err);
-          toast.error("No se pudieron cargar las ejecuciones.");
+          toast.error(t("loadError"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -158,13 +162,13 @@ export default function FlowRunsPage() {
   if (notFound || !flow) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
-        <p className="text-sm text-muted-foreground">Flujo no encontrado.</p>
+        <p className="text-sm text-muted-foreground">{tEdit("notFound")}</p>
         <button
           type="button"
           onClick={() => router.push("/flows")}
           className="text-sm text-primary hover:opacity-80"
         >
-          ← Volver a flujos
+          {tEdit("backToFlows")}
         </button>
       </div>
     );
@@ -180,14 +184,14 @@ export default function FlowRunsPage() {
         <ArrowLeft className="h-3 w-3" />
         {flow.name}
       </button>
-      <h1 className="text-xl font-semibold text-foreground">Ejecuciones</h1>
+      <h1 className="text-xl font-semibold text-foreground">{t("title")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Las 50 ejecuciones más recientes de este flujo. Expandí una fila para ver el log paso a paso del motor.
+        {t("description")}
       </p>
 
       {runs.length === 0 ? (
         <div className="mt-6 rounded-lg border border-dashed border-border bg-card/50 px-6 py-12 text-center text-sm text-muted-foreground">
-          Sin ejecuciones aún. Activá el flujo desde un número de WhatsApp para que aparezca aquí.
+          {t("emptyState")}
         </div>
       ) : (
         <div className="mt-6 flex flex-col gap-2">
@@ -198,6 +202,7 @@ export default function FlowRunsPage() {
               events={events.filter((e) => e.flow_run_id === run.id)}
               expanded={expanded.has(run.id)}
               onToggle={() => toggle(run.id)}
+              t={t}
             />
           ))}
         </div>
@@ -211,16 +216,18 @@ function RunCard({
   events,
   expanded,
   onToggle,
+  t,
 }: {
   run: RunRow;
   events: EventRow[];
   expanded: boolean;
   onToggle: () => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const meta = STATUS_META[run.status];
   const StatusIcon = meta.icon;
   const contactLabel =
-    run.contact?.name?.trim() || run.contact?.phone || "Contacto desconocido";
+    run.contact?.name?.trim() || run.contact?.phone || t("unknownContact");
   const duration = run.ended_at
     ? formatDistanceToNow(new Date(run.ended_at), {
         addSuffix: false,
@@ -245,20 +252,32 @@ function RunCard({
             </span>
             <Badge variant="outline" className={cn("gap-1", meta.classes)}>
               <StatusIcon className="h-3 w-3" />
-              {meta.label}
+              {t(
+                run.status === "active"
+                  ? "statusActive"
+                  : run.status === "completed"
+                  ? "statusCompleted"
+                  : run.status === "handed_off"
+                  ? "statusHandedOff"
+                  : run.status === "timed_out"
+                  ? "statusTimedOut"
+                  : run.status === "paused_by_agent"
+                  ? "statusPaused"
+                  : "statusFailed"
+              )}
             </Badge>
             {run.status === "active" && run.current_node_key && (
               <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                en {run.current_node_key}
+                {t("atNode", { node: run.current_node_key })}
               </code>
             )}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-            <span>Iniciado {format(new Date(run.started_at), "PP p")}</span>
+            <span>{t("started", { time: format(new Date(run.started_at), "PP p") })}</span>
             {run.reprompt_count > 0 && (
-              <span>· {run.reprompt_count} re-intentos</span>
+              <span>· {t("reprompts", { count: run.reprompt_count })}</span>
             )}
-            {duration && <span>· duración: {duration}</span>}
+            {duration && <span>· {t("ranFor", { duration })}</span>}
           </div>
         </div>
       </button>
@@ -267,7 +286,7 @@ function RunCard({
           {Object.keys(run.vars).length > 0 && (
             <details className="mb-3">
               <summary className="cursor-pointer text-xs text-muted-foreground">
-                Variables capturadas ({Object.keys(run.vars).length})
+                {t("capturedVars", { count: Object.keys(run.vars).length })}
               </summary>
               <pre className="mt-2 overflow-x-auto rounded-md bg-background p-2 text-[11px] text-muted-foreground">
                 {JSON.stringify(run.vars, null, 2)}
@@ -277,7 +296,7 @@ function RunCard({
           <div className="flex flex-col gap-1">
             {events.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                Sin eventos registrados para esta ejecución.
+                {t("noEvents")}
               </p>
             ) : (
               events.map((ev, ix) => <EventLine key={ix} ev={ev} />)

@@ -17,7 +17,8 @@
  * are list-only and have no canvas analogue.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   CircleAlert,
   Plus,
@@ -39,6 +40,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -72,6 +74,7 @@ import { useFlowEditor, type BuilderState } from './flow-editor-state';
 // ============================================================
 
 export function FlowBuilder() {
+  const t = useTranslations('Flows.builder');
   const {
     state,
     setState,
@@ -157,23 +160,22 @@ export function FlowBuilder() {
         state={state}
         setState={setState}
         triggerIssues={issues.filter((i) => i.scope === 'trigger')}
+        t={t}
       />
 
-      <EntryPicker state={state} setState={setState} />
+      <EntryPicker state={state} setState={setState} t={t} />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="text-foreground text-sm font-semibold">
-            Nodos ({state.nodes.length})
+            {t('nodesTitle', { count: state.nodes.length })}
           </h2>
-          <AddNodeButton onAdd={addNode} />
+          <AddNodeButton onAdd={addNode} t={t} />
         </div>
 
         {state.nodes.length === 0 ? (
           <div className="border-border bg-card/50 text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">
-            Agregá un nodo <strong>Inicio</strong>, después uno de{' '}
-            <strong>Enviar botones</strong> y luego un <strong>Traspaso</strong>{' '}
-            — esa es la forma del menú de bienvenida.
+            {t.rich('nodesEmpty', { strong: (chunks) => <strong>{chunks}</strong> })}
           </div>
         ) : (
           state.nodes.map((node) => (
@@ -195,6 +197,7 @@ export function FlowBuilder() {
               onSetEntry={() =>
                 setState((s) => ({ ...s, entry_node_id: node.node_key }))
               }
+              t={t}
             />
           ))
         )}
@@ -220,9 +223,11 @@ export function FlowBuilder() {
 function KeywordsInput({
   keywords,
   onChange,
+  t,
 }: {
   keywords: string[];
   onChange: (keywords: string[]) => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const [draft, setDraft] = useState(keywords.join(', '));
 
@@ -246,7 +251,7 @@ function KeywordsInput({
           commit();
         }
       }}
-      placeholder="support, help, hi"
+      placeholder={t('keywordsPlaceholder')}
       className="bg-muted"
     />
   );
@@ -260,18 +265,20 @@ function TriggerPanel({
   state,
   setState,
   triggerIssues,
+  t,
 }: {
   state: BuilderState;
   setState: React.Dispatch<React.SetStateAction<BuilderState>>;
   triggerIssues: ValidationIssue[];
+  t: ReturnType<typeof useTranslations>;
 }) {
   return (
     <section className="border-border bg-card rounded-lg border p-4">
-      <h2 className="text-foreground mb-3 text-sm font-semibold">Disparador</h2>
+      <h2 className="text-foreground mb-3 text-sm font-semibold">{t('triggerTitle')}</h2>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <label className="text-muted-foreground mb-1 block text-xs">
-            Cuándo…
+            {t('whenLabel')}
           </label>
           <Select
             value={state.trigger_type}
@@ -289,13 +296,13 @@ function TriggerPanel({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="keyword">
-                Un mensaje contiene una palabra clave
+                {t('triggerKeywordTitle')}
               </SelectItem>
               <SelectItem value="first_inbound_message">
-                Primer mensaje entrante del cliente
+                {t('triggerFirstInboundTitle')}
               </SelectItem>
               <SelectItem value="manual">
-                Solo manual (sin activación automática)
+                {t('triggerManualTitle')}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -303,7 +310,7 @@ function TriggerPanel({
         {state.trigger_type === 'keyword' && (
           <div>
             <label className="text-muted-foreground mb-1 block text-xs">
-              Palabras clave (separadas por coma)
+              {t('keywordsLabel')}
             </label>
             <KeywordsInput
               keywords={
@@ -317,6 +324,7 @@ function TriggerPanel({
                   trigger_config: { ...s.trigger_config, keywords },
                 }))
               }
+              t={t}
             />
           </div>
         )}
@@ -339,20 +347,22 @@ function TriggerPanel({
 function EntryPicker({
   state,
   setState,
+  t,
 }: {
   state: BuilderState;
   setState: React.Dispatch<React.SetStateAction<BuilderState>>;
+  t: ReturnType<typeof useTranslations>;
 }) {
   if (state.nodes.length === 0) return null;
   return (
     <section className="border-border bg-card flex items-center gap-3 rounded-lg border p-3">
       <CornerDownRight className="text-primary h-4 w-4 shrink-0" />
-      <span className="text-muted-foreground text-xs">Nodo de entrada:</span>
+      <span className="text-muted-foreground text-xs">{t('entryNodeTitle')}</span>
       <NodeKeySelect
         value={state.entry_node_id}
         nodes={state.nodes}
         onChange={(key) => setState((s) => ({ ...s, entry_node_id: key }))}
-        placeholder="Elegí el primer nodo…"
+        placeholder={t('entryNodePlaceholder')}
         className="max-w-xs flex-1"
       />
     </section>
@@ -376,6 +386,7 @@ function NodeCard({
   onUpdateConfig,
   onRemove,
   onSetEntry,
+  t,
 }: {
   node: BuilderNode;
   allNodes: BuilderNode[];
@@ -389,11 +400,13 @@ function NodeCard({
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   onRemove: () => void;
   onSetEntry: () => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const meta = NODE_META[node.node_type];
   const c = nodeColors(node.node_type);
   const hasError = issues.some((i) => i.severity === 'error');
-  const preview = summarizeNode(node);
+  const tSummary = useTranslations('Flows.summary');
+  const preview = summarizeNode(node, tSummary);
   return (
     <div
       ref={cardRef}
@@ -424,7 +437,7 @@ function NodeCard({
               className="truncate text-[11px] font-semibold tracking-wider uppercase"
               style={{ color: c.text }}
             >
-              {meta.label}
+              {t(`nodes.${node.node_type}.label`)}
             </span>
             <code className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
               {node.node_key}
@@ -434,7 +447,7 @@ function NodeCard({
                 variant="outline"
                 className="border-primary/40 bg-primary/10 text-primary text-[10px]"
               >
-                Entrada
+                {t('badgeEntry')}
               </Badge>
             )}
           </div>
@@ -460,12 +473,13 @@ function NodeCard({
             allNodes={allNodes}
             onUpdate={onUpdate}
             onUpdateConfig={onUpdateConfig}
+            t={t}
           />
           <div className="border-border mt-4 flex items-center justify-between border-t pt-3">
             <div className="flex items-center gap-2">
               {!isEntry && (
                 <Button variant="ghost" size="sm" onClick={onSetEntry}>
-                  Establecer como entrada
+                  {t('setAsEntry')}
                 </Button>
               )}
             </div>
@@ -476,7 +490,7 @@ function NodeCard({
               className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Eliminar nodo
+              {t('removeNode')}
             </Button>
           </div>
           {issues.length > 0 && (
@@ -503,11 +517,13 @@ function NodeConfigWithAdvanced({
   allNodes,
   onUpdate,
   onUpdateConfig,
+  t,
 }: {
   node: BuilderNode;
   allNodes: BuilderNode[];
   onUpdate: (patch: Partial<BuilderNode>) => void;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const hasReplyIds =
@@ -531,13 +547,13 @@ function NodeConfigWithAdvanced({
           ) : (
             <ChevronDown className="h-3 w-3" />
           )}
-          {showAdvanced ? 'Ocultar' : 'Mostrar'} avanzado
+          {showAdvanced ? t('hideAdvanced') : t('showAdvanced')}
         </button>
         {showAdvanced && (
           <div className="mt-3 flex flex-col gap-3">
             <div>
               <label className="text-muted-foreground mb-1 block text-xs">
-                Clave del nodo (identificador interno — mantenerla estable para analíticas)
+                {t('nodeKeyLabel')}
               </label>
               <Input
                 value={node.node_key}
@@ -549,9 +565,7 @@ function NodeConfigWithAdvanced({
             </div>
             {hasReplyIds && (
               <p className="text-muted-foreground text-[10px]">
-                Los IDs de respuesta de cada opción se muestran en línea arriba. WhatsApp
-                los devuelve cuando un cliente toca; generalmente
-                no necesitás modificarlos.
+                {t('replyIdsHint')}
               </p>
             )}
           </div>
@@ -565,7 +579,7 @@ function NodeConfigWithAdvanced({
 // Add-node menu
 // ============================================================
 
-function AddNodeButton({ onAdd }: { onAdd: (type: NodeType) => void }) {
+function AddNodeButton({ onAdd, t }: { onAdd: (type: NodeType) => void; t: ReturnType<typeof useTranslations> }) {
   const types: NodeType[] = [
     'start',
     'send_buttons',
@@ -582,28 +596,34 @@ function AddNodeButton({ onAdd }: { onAdd: (type: NodeType) => void }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="border-border bg-card text-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors"
-        aria-label="Agregar nodo"
+        aria-label={t('addNode')}
       >
         <Plus className="h-3.5 w-3.5" />
-        Agregar nodo
+        {t('addNode')}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="border-border bg-popover">
         {groupNodeTypesByCategory(types).map((group, i) => (
-          <div key={group.id}>
+          // A DropdownMenuGroup (base-ui Menu.Group) is REQUIRED here:
+          // DropdownMenuLabel is base-ui's Menu.GroupLabel, which throws
+          // at render if it can't find a Menu.Group ancestor context. A
+          // plain <div> wrapper made opening this menu crash the page.
+          <Fragment key={group.id}>
             {i > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuLabel className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
-              {group.label}
-            </DropdownMenuLabel>
-            {group.types.map((t) => {
-              const meta = NODE_META[t];
-              return (
-                <DropdownMenuItem key={t} onClick={() => onAdd(t)}>
-                  <meta.icon className={cn('h-3.5 w-3.5', meta.color)} />
-                  {meta.label}
-                </DropdownMenuItem>
-              );
-            })}
-          </div>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                {t(`categories.${group.id}`)}
+              </DropdownMenuLabel>
+              {group.types.map((t_type) => {
+                const meta = NODE_META[t_type];
+                return (
+                  <DropdownMenuItem key={t_type} onClick={() => onAdd(t_type)}>
+                    <meta.icon className={cn('h-3.5 w-3.5', meta.color)} />
+                    {t(`nodes.${t_type}.label`)}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuGroup>
+          </Fragment>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -21,8 +21,10 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { useTranslations } from 'next-intl';
 
 export function SessionsCard() {
+  const t = useTranslations('Settings.profile');
   const supabase = createClient();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -35,7 +37,7 @@ export function SessionsCard() {
       // triggers the usual redirect.
       const { error } = await supabase.auth.signOut({ scope: 'global' });
       if (error) {
-        toast.error(`Error al cerrar sesión: ${error.message}`);
+        toast.error(t('signOutFailed', { message: error.message }));
         return;
       }
       window.location.href = '/login';
@@ -53,10 +55,10 @@ export function SessionsCard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-foreground">
             <LogOut className="size-4 text-primary" />
-            Sesiones activas
+            {t('sessionsTitle')}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            Cerrá sesión en todos los dispositivos donde tenés sesión iniciada — incluido este. Útil si perdiste una laptop o compartiste tu contraseña.
+            {t('sessionsDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -66,7 +68,7 @@ export function SessionsCard() {
             onClick={() => setOpen(true)}
           >
             <LogOut className="size-4" />
-            Cerrar sesión en todos los dispositivos
+            {t('signOutAll')}
           </Button>
         </CardContent>
       </Card>
@@ -74,9 +76,9 @@ export function SessionsCard() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Cerrar sesión en todos lados?</DialogTitle>
+            <DialogTitle>{t('signOutConfirmTitle')}</DialogTitle>
             <DialogDescription>
-              Todos los dispositivos con sesión iniciada en esta cuenta serán desconectados y deberán iniciar sesión nuevamente. Serás redirigido a la página de inicio de sesión.
+              {t('signOutConfirmDesc')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -86,16 +88,16 @@ export function SessionsCard() {
               onClick={() => setOpen(false)}
               disabled={signingOut}
             >
-              Cancelar
+              {t('cancel')}
             </Button>
             <Button type="button" onClick={onConfirm} disabled={signingOut}>
               {signingOut ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Cerrando sesión…
+                  {t('signingOut')}
                 </>
               ) : (
-                'Cerrar sesión en todos lados'
+                t('signOutEverywhere')
               )}
             </Button>
           </DialogFooter>

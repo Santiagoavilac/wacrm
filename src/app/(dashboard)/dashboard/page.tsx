@@ -34,9 +34,12 @@ import { PipelineDonut } from '@/components/dashboard/pipeline-donut'
 import { ResponseTimeChart } from '@/components/dashboard/response-time-chart'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 
+import { useTranslations } from 'next-intl'
+
 type RangeDays = 7 | 30 | 90
 
 export default function DashboardPage() {
+  const t = useTranslations('Dashboard.page')
   const { defaultCurrency } = useAuth()
   const [metrics, setMetrics] = useState<MetricsBundle | null>(null)
   const [metricsLoading, setMetricsLoading] = useState(true)
@@ -122,9 +125,9 @@ export default function DashboardPage() {
     <div className="space-y-5">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Inicio</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Resumen de tu actividad comercial en WhatsApp.
+          {t('description')}
         </p>
       </div>
 
@@ -135,43 +138,49 @@ export default function DashboardPage() {
         ) : (
           <>
             <MetricCard
-              title="Conversaciones activas"
-              value={metrics.activeConversations.current.toLocaleString('es-BO')}
+              title={t('activeConversations')}
+              value={metrics.activeConversations.current.toLocaleString()}
               icon={MessageSquare}
               delta={{
                 sign: metrics.activeConversations.previous,
-                label: deltaLabel(metrics.activeConversations.previous, 'nuevas hoy vs ayer'),
+                label: deltaLabel(
+                  metrics.activeConversations.previous, 
+                  t('newTodayVsYesterday'), 
+                  t('noChange', { suffix: t('newTodayVsYesterday') })
+                ),
               }}
             />
             <MetricCard
-              title="Nuevos clientes hoy"
-              value={metrics.newContactsToday.current.toLocaleString('es-BO')}
+              title={t('newContactsToday')}
+              value={metrics.newContactsToday.current.toLocaleString()}
               icon={UserPlus}
               delta={{
                 sign:
                   metrics.newContactsToday.current - metrics.newContactsToday.previous,
                 label: deltaLabel(
                   metrics.newContactsToday.current - metrics.newContactsToday.previous,
-                  'vs ayer',
+                  t('vsYesterday'),
+                  t('noChange', { suffix: t('vsYesterday') })
                 ),
               }}
             />
             <MetricCard
-              title="Oportunidades abiertas"
+              title={t('openDealsValue')}
               value={formatCurrency(metrics.openDealsValue, defaultCurrency)}
               icon={DollarSign}
-              subtitle={`${metrics.openDealsCount} oportunidad${metrics.openDealsCount === 1 ? '' : 'es'} abierta${metrics.openDealsCount === 1 ? '' : 's'}`}
+              subtitle={t('openDeals', { count: metrics.openDealsCount })}
             />
             <MetricCard
-              title="Mensajes enviados hoy"
-              value={metrics.messagesSentToday.current.toLocaleString('es-BO')}
+              title={t('messagesSentToday')}
+              value={metrics.messagesSentToday.current.toLocaleString()}
               icon={Send}
               delta={{
                 sign:
                   metrics.messagesSentToday.current - metrics.messagesSentToday.previous,
                 label: deltaLabel(
                   metrics.messagesSentToday.current - metrics.messagesSentToday.previous,
-                  'vs ayer',
+                  t('vsYesterday'),
+                  t('noChange', { suffix: t('vsYesterday') })
                 ),
               }}
             />
@@ -218,8 +227,8 @@ export default function DashboardPage() {
 
 // ------------------------------------------------------------
 
-function deltaLabel(delta: number, suffix: string): string {
-  if (delta === 0) return `Sin cambios ${suffix}`
+function deltaLabel(delta: number, suffix: string, noChangeLabel: string): string {
+  if (delta === 0) return noChangeLabel
   const sign = delta > 0 ? '+' : ''
-  return `${sign}${delta.toLocaleString('es-BO')} ${suffix}`
+  return `${sign}${delta.toLocaleString()} ${suffix}`
 }
