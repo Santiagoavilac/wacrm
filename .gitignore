@@ -36,6 +36,9 @@ yarn-error.log*
 !.env.local.example
 !.env.example
 
+# mcp — config local del proyecto, no se commitea
+.mcp.json
+
 # vercel
 .vercel
 
