@@ -21,6 +21,7 @@
     "notifications": "Notificaciones",
     "contacts": "Contactos",
     "pipelines": "Embudos",
+    "leads": "Leads",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
     "flows": "Flujos",
@@ -377,9 +378,9 @@
         "custom": "Campos personalizados",
         "deals": "Oportunidades",
         "tags": "Etiquetas",
-      "noTags": "Sin etiquetas",
-      "noDeals": "Sin oportunidades",
-      "addNotePlaceholder": "Agregá una nota..."
+        "noTags": "Sin etiquetas",
+        "noDeals": "Sin oportunidades",
+        "addNotePlaceholder": "Agregá una nota..."
       },
       "actions": {
         "edit": "Editar",
@@ -1352,13 +1353,11 @@
       "deleteLocallyAria": "Eliminar plantilla localmente",
       "deleteMetaLocallyTitle": "Eliminar de Meta y localmente",
       "deleteLocallyTitle": "Eliminar localmente",
-
       "dialogEditTitle": "Editar plantilla de mensaje",
       "dialogNewTitle": "Nueva plantilla de mensaje",
       "dialogEditDesc": "Guardá tus cambios para reenviarla a Meta. El estado vuelve a PENDING durante la revisión.",
       "dialogNewDesc": "Armá una plantilla y enviála a Meta para aprobación. Una vez aprobada, la podés usar en difusiones y en la bandeja.",
       "authWarning": "Las plantillas de AUTHENTICATION tienen una forma fija de cuerpo + botón OTP que necesita un editor distinto. Por ahora crealas en Meta WhatsApp Manager y usá <bold>Sincronizar desde Meta</bold> para traerlas.",
-
       "templateName": "Nombre de la plantilla",
       "namePlaceholder": "p. ej. confirmacion_pedido",
       "nameFixed": "El nombre queda fijo una vez que la plantilla existe en Meta — creá una nueva plantilla para cambiarlo.",
@@ -1367,7 +1366,6 @@
       "language": "Idioma",
       "langFixed": "El idioma queda fijo una vez que la plantilla existe en Meta.",
       "langHint": "Debe coincidir con el código exacto en Meta — <code>en_US</code> y <code>en</code> son distintos.",
-
       "header": "Encabezado",
       "headerNone": "Ninguno",
       "headerText": "Texto",
@@ -1377,7 +1375,6 @@
       "headerTextPlaceholder": "Texto del encabezado (máx. 60 caracteres, {{1}} opcional)",
       "headerSampleAria": "Valor de ejemplo para la variable del encabezado",
       "headerSamplePlaceholder": "Valor de ejemplo para {{1}} (requerido para la revisión de Meta)",
-
       "uploadImage": "Subir imagen",
       "uploadHint": "JPEG o PNG, ≤5 MB",
       "mediaUrlPlaceholder": "https://… (o pegá un enlace público de {format})",
@@ -1385,17 +1382,14 @@
       "mediaHint": "Debe ser un enlace HTTPS accesible públicamente. Meta lo descarga una vez durante la revisión, así que tiene que seguir activo por ~24 hs.",
       "videoHint": " Recomendado: MP4 / 3GPP, ≤16 MB, ≤60 segundos.",
       "documentHint": " Recomendado: PDF, ≤100 MB.",
-
       "bodyText": "Texto del cuerpo",
       "bodyPlaceholder": "Hola {{1}}, tu pedido {{2}} está confirmado.",
       "bodyHint": "Usá {{1}}, {{2}} para variables (deben ser contiguas empezando en {{1}}).",
       "sampleValues": "Valores de ejemplo (Meta los usa para revisar tu plantilla)",
       "sampleAria": "Valor de ejemplo para la variable del cuerpo {var}",
       "samplePlaceholder": "Ejemplo para {var}",
-
       "footer": "Pie (opcional)",
       "footerPlaceholder": "Texto de pie opcional (máx. 60 caracteres)",
-
       "buttons": "Botones (opcional)",
       "addButton": "Agregar botón",
       "buttonsLimit": "Hasta {max} botones. Los botones QUICK_REPLY deben ir antes que los de URL / teléfono / copiar código.",
@@ -1408,19 +1402,16 @@
       "urlSamplePlaceholder": "Valor de ejemplo para {{1}} (requerido cuando la URL tiene una variable)",
       "phonePlaceholder": "+5491123456789",
       "codePlaceholder": "Código de ejemplo (p. ej. VERANO20)",
-
       "cancel": "Cancelar",
       "saving": "Guardando…",
       "submitting": "Enviando…",
       "saveResubmit": "Guardar y reenviar",
       "submitApproval": "Enviar para aprobación",
-
       "deleteDialogTitle": "¿Eliminar plantilla?",
       "deleteMetaDesc": "\"{name}\" se va a eliminar de Meta y de Agrimaster. Las difusiones activas que usan esta plantilla van a empezar a fallar en su próximo envío. No se puede deshacer.",
       "deleteLocalDesc": "\"{name}\" se va a eliminar de Agrimaster. Nunca se envió a Meta, así que no hace falta limpieza remota.",
       "deleting": "Eliminando…",
       "delete": "Eliminar",
-
       "toastLoadFailed": "No se pudieron cargar las plantillas",
       "toastSubmitFailed": "No se pudo enviar",
       "toastSubmitEditSuccess": "Edición enviada — Meta suele revisar dentro de las 24 horas.",
@@ -1560,7 +1551,6 @@
       "profileSaved": "Perfil guardado",
       "emailChangeFailed": "Falló el cambio de correo: {message}",
       "profileSavedEmailCheck": "Perfil guardado — revisá tu correo para confirmar el cambio de dirección",
-
       "passwordTitle": "Contraseña",
       "passwordDesc": "Usá al menos {min} caracteres. Vas a seguir con la sesión iniciada en este dispositivo después de cambiarla.",
       "currentPassword": "Contraseña actual",
@@ -1574,7 +1564,6 @@
       "currentPasswordIncorrect": "La contraseña actual es incorrecta",
       "passwordUpdateFailed": "Falló la actualización de la contraseña: {message}",
       "passwordUpdated": "Contraseña actualizada",
-
       "sessionsTitle": "Sesiones activas",
       "sessionsDesc": "Cerrá sesión en todos los dispositivos donde estés conectado — incluido este. Útil si perdiste una notebook o compartiste tu contraseña.",
       "signOutAll": "Cerrar sesión en todos los dispositivos",
